@@ -423,7 +423,8 @@ private fun EditorScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             TextLabel(document.displayName, 13.sp, Bright, weight = FontWeight.SemiBold, maxLines = 1)
-                            TextLabel("\${formatTime(document.durationSeconds)}  ·  \${document.sampleRate} Hz  ·  \${if (document.channels == 1) "Mono" else "Stereo"}", 9.sp, Muted)
+                            val channelLabel = if (document.channels == 1) "Mono" else "Stereo"
+                            TextLabel("\${formatTime(document.durationSeconds)}  ·  \${document.sampleRate} Hz  ·  $channelLabel", 9.sp, Muted)
                         }
                         Box(Modifier.clip(CircleShape).background(Cyan.copy(alpha = .14f)).padding(horizontal = 9.dp, vertical = 5.dp)) {
                             TextLabel("PCM", 9.sp, Cyan, weight = FontWeight.Bold)
