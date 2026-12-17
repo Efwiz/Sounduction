@@ -30,7 +30,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.animation)
     implementation(libs.coroutines.android)
-    implementation("com.github.styropyr0:PrismalAGSL:Prismal:v1.0.8")
+    implementation("com.github.styropyr0.PrismalAGSL:Prismal:v1.0.8")
     implementation(libs.kyant.backdrop)
     implementation(libs.kyant.shapes)
     implementation(libs.cupertino.core)
