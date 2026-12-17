@@ -101,40 +101,42 @@ object AudioImporter {
                         }
                     }
                     require(audioTrack >= 0 && sourceFormat != null) { "В файле не найдена аудиодорожка." }
+                    val audioFormat = requireNotNull(sourceFormat)
                     extractor.selectTrack(audioTrack)
-                    val mime = sourceFormat.getString(MediaFormat.KEY_MIME)!!
-                    decoder = MediaCodec.createDecoderByType(mime)
-                    decoder.configure(sourceFormat, null, null, 0)
-                    decoder.start()
+                    val mime = audioFormat.getString(MediaFormat.KEY_MIME)!!
+                    val activeDecoder = MediaCodec.createDecoderByType(mime)
+                    decoder = activeDecoder
+                    activeDecoder.configure(audioFormat, null, null, 0)
+                    activeDecoder.start()
                     var inputDone = false
                     var outputDone = false
-                    var outputFormat = sourceFormat
+                    var outputFormat: MediaFormat = audioFormat
                     while (!outputDone) {
                         if (!inputDone) {
-                            val inputIndex = decoder.dequeueInputBuffer(10_000)
+                            val inputIndex = activeDecoder.dequeueInputBuffer(10_000)
                             if (inputIndex >= 0) {
-                                val input = decoder.getInputBuffer(inputIndex)!!
+                                val input = activeDecoder.getInputBuffer(inputIndex)!!
                                 input.clear()
                                 val size = extractor.readSampleData(input, 0)
                                 if (size < 0) {
-                                    decoder.queueInputBuffer(inputIndex, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                                    activeDecoder.queueInputBuffer(inputIndex, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                                     inputDone = true
                                 } else {
-                                    decoder.queueInputBuffer(inputIndex, 0, size, extractor.sampleTime, 0)
+                                    activeDecoder.queueInputBuffer(inputIndex, 0, size, extractor.sampleTime, 0)
                                     extractor.advance()
                                 }
                             }
                         }
-                        val outputIndex = decoder.dequeueOutputBuffer(info, 10_000)
+                        val outputIndex = activeDecoder.dequeueOutputBuffer(info, 10_000)
                         when {
                             outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                                outputFormat = decoder.outputFormat
+                                outputFormat = activeDecoder.outputFormat
                                 sampleRate = outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                                 channels = outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, 2)
                             }
                             outputIndex >= 0 -> {
                                 if (info.size > 0) {
-                                    val pcm = decoder.getOutputBuffer(outputIndex)!!
+                                    val pcm = activeDecoder.getOutputBuffer(outputIndex)!!
                                     pcm.position(info.offset)
                                     pcm.limit(info.offset + info.size)
                                     val encoding = if (outputFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
@@ -167,7 +169,7 @@ object AudioImporter {
                                     }
                                 }
                                 val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-                                decoder.releaseOutputBuffer(outputIndex, false)
+                                activeDecoder.releaseOutputBuffer(outputIndex, false)
                                 if (eos) outputDone = true
                             }
                         }
