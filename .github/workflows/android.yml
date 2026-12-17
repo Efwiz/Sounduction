@@ -27,7 +27,8 @@ jobs:
             SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
           fi
           test -x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --install "platforms;android-37.2"
+          printf 'y\n%.0s' {1..30} | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platforms;android-37.2"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
